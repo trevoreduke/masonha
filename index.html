@@ -295,19 +295,39 @@
 
 <script>
   var KEY="masonGuideV1";
+  // Live sync so Trevor can see progress (stored in HA + push to Trevor's phone)
+  var HA_HOOK="https://ddy5zmzx7mz7e70iapclfdlcg0cz6d00.ui.nabu.casa/api/webhook/mason-checklist-e7cf56832c272446";
+  var NTFY="https://ntfy.sh/mason1060-dc1b4def1d60";
   function load(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}}
   function save(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
   var data=load();
+
+  function checkedIds(){
+    var out=[];
+    boxes.forEach(function(b){ if(b.checked) out.push(b.getAttribute('data-id')); });
+    return out;
+  }
+  // fire-and-forget beacons (sendBeacon needs no CORS); never blocks Mason's UI
+  function beacon(lastMsg, ntfyMsg){
+    try{
+      var payload={checked:checkedIds(), last:lastMsg, at:new Date().toISOString()};
+      navigator.sendBeacon(HA_HOOK, new Blob([JSON.stringify(payload)], {type:"application/json"}));
+      if(ntfyMsg) navigator.sendBeacon(NTFY, new Blob([ntfyMsg], {type:"text/plain"}));
+    }catch(e){}
+  }
 
   // checkboxes
   var boxes=document.querySelectorAll('.check input');
   boxes.forEach(function(b){
     var id=b.getAttribute('data-id');
+    var label=(b.parentNode.querySelector('.lbl')||{}).textContent || id;
+    label=label.replace(/\s+/g,' ').trim();
     if(data[id]){b.checked=true;b.closest('.check').classList.add('done');}
     b.addEventListener('change',function(){
       data[id]=b.checked; save(data);
       b.closest('.check').classList.toggle('done',b.checked);
       updateProgress();
+      beacon((b.checked?"DONE: ":"unchecked: ")+label, (b.checked?"✅ Mason: ":"⬜ Mason un-did: ")+label);
     });
   });
   function updateProgress(){
@@ -316,12 +336,17 @@
     document.getElementById('pfill').style.width=(done/total*100)+'%';
     var lbl=document.getElementById('plabel');
     lbl.textContent = done===total ? "🎉 All done — nice work, Mason!" : (done+" of "+total+" done");
+    if(done===total) beacon("ALL DONE 🎉", "🎉 Mason finished the whole checklist!");
   }
   // editable location cells
   document.querySelectorAll('td.fill').forEach(function(td){
     var id=td.getAttribute('data-id');
+    var thing=(td.parentNode.querySelector('td')||{}).textContent || id;
     if(data[id]!==undefined && data[id]!=="") td.textContent=data[id];
-    td.addEventListener('blur',function(){data[id]=td.textContent.trim();save(data);});
+    td.addEventListener('blur',function(){
+      var v=td.textContent.trim(); data[id]=v; save(data);
+      if(v) beacon("📍 "+thing.trim()+": "+v, "📍 Mason noted — "+thing.trim()+": "+v);
+    });
   });
   function resetAll(){
     if(confirm("Clear all your checkmarks and notes?")){localStorage.removeItem(KEY);location.reload();}
