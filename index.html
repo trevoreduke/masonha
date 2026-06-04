@@ -310,9 +310,10 @@
   // fire-and-forget beacons (sendBeacon needs no CORS); never blocks Mason's UI
   function beacon(lastMsg, ntfyMsg){
     try{
-      var payload={checked:checkedIds(), last:lastMsg, at:new Date().toISOString()};
-      navigator.sendBeacon(HA_HOOK, new Blob([JSON.stringify(payload)], {type:"application/json"}));
-      if(ntfyMsg) navigator.sendBeacon(NTFY, new Blob([ntfyMsg], {type:"text/plain"}));
+      // form-urlencoded + plain text are CORS-safelisted, so sendBeacon delivers cross-origin
+      var form=new URLSearchParams({checked:checkedIds().join(','), last:lastMsg, at:new Date().toISOString()});
+      navigator.sendBeacon(HA_HOOK, form);
+      if(ntfyMsg) navigator.sendBeacon(NTFY, ntfyMsg);
     }catch(e){}
   }
 
