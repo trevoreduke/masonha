@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2f6f57">
+<title>Mason's Home Checklist</title>
+<style>
+  :root{
+    --green:#2f6f57; --green-soft:#e7f3ec; --ink:#1f2933; --soft:#5b6b7a;
+    --line:#e3e8ee; --bg:#f6f8f7; --card:#ffffff;
+    --red:#c0392b; --red-soft:#fdecea; --amber:#b9770e; --amber-soft:#fdf3e2;
+    --blue:#2563a8; --blue-soft:#e8f1fb; --shadow:0 2px 10px rgba(31,41,51,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:400 17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:0 16px 60px;}
+
+  /* Header */
+  header{
+    background:linear-gradient(160deg,#3a8268,#2f6f57);
+    color:#fff;padding:30px 20px 26px;border-radius:0 0 22px 22px;text-align:center;
+  }
+  header .hi{font-size:15px;opacity:.9;letter-spacing:.3px;}
+  header h1{margin:6px 0 4px;font-size:26px;line-height:1.25;}
+  header p{margin:8px auto 0;max-width:460px;font-size:15px;opacity:.92;}
+
+  /* Reassure bar */
+  .reassure{
+    background:var(--green-soft);border:1px solid #cfe6d8;border-radius:14px;
+    padding:14px 16px;margin:18px 0;font-size:15px;color:#274d3e;
+  }
+  .reassure b{color:var(--green);}
+
+  /* Sticky progress */
+  .progress-bar{
+    position:sticky;top:0;z-index:20;background:rgba(246,248,247,.95);
+    backdrop-filter:blur(6px);padding:10px 4px 8px;margin:0 -4px;
+  }
+  .ptrack{height:12px;background:#e3e8ee;border-radius:99px;overflow:hidden;}
+  .pfill{height:100%;width:0;background:linear-gradient(90deg,#46a07e,#2f6f57);
+    border-radius:99px;transition:width .35s ease;}
+  .plabel{font-size:13px;color:var(--soft);text-align:center;margin-top:5px;font-weight:600;}
+
+  /* Cards */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:18px 18px 16px;margin:16px 0;box-shadow:var(--shadow);
+  }
+  .card.urgent{border:2px solid #e6b3ac;background:#fffafa;}
+  .step-head{display:flex;align-items:center;gap:13px;margin-bottom:6px;}
+  .num{
+    flex:0 0 40px;height:40px;border-radius:50%;background:var(--green);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;
+  }
+  .card.urgent .num{background:var(--red);}
+  .step-head h2{margin:0;font-size:20px;line-height:1.25;}
+  .tag{
+    display:inline-block;font-size:12px;font-weight:700;letter-spacing:.4px;
+    padding:3px 10px;border-radius:99px;margin-bottom:10px;text-transform:uppercase;
+  }
+  .tag.first{background:var(--red-soft);color:var(--red);}
+  .tag.help{background:var(--blue-soft);color:var(--blue);}
+  .tag.quick{background:var(--amber-soft);color:var(--amber);}
+  .card p{margin:9px 0;}
+  .card .lead{color:var(--soft);font-size:15.5px;}
+  .what{font-size:14.5px;color:var(--soft);font-style:italic;margin-top:4px;}
+
+  /* Check items */
+  .check{
+    display:flex;gap:13px;align-items:flex-start;padding:13px 14px;margin:10px 0;
+    background:#fbfcfb;border:1.5px solid var(--line);border-radius:13px;cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  .check:active{background:#f0f4f1;}
+  .check input{
+    appearance:none;flex:0 0 26px;height:26px;margin:1px 0 0;border:2.5px solid #b9c4cf;
+    border-radius:7px;cursor:pointer;position:relative;transition:.15s;
+  }
+  .check input:checked{background:var(--green);border-color:var(--green);}
+  .check input:checked::after{
+    content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;
+    border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);
+  }
+  .check .lbl{font-size:16px;}
+  .check input:checked ~ .lbl{color:#94a2af;text-decoration:line-through;}
+  .check.done{border-color:#cfe6d8;background:var(--green-soft);}
+
+  ol.mini{margin:8px 0 4px;padding-left:22px;}
+  ol.mini li{margin:7px 0;}
+  .note{background:var(--green-soft);border-radius:12px;padding:11px 14px;font-size:14.5px;
+    color:#27503f;margin:12px 0 2px;}
+  .note.warn{background:var(--amber-soft);color:#7a4f0a;}
+
+  details{margin:10px 0 2px;border-top:1px dashed var(--line);padding-top:8px;}
+  summary{cursor:pointer;color:var(--blue);font-size:14.5px;font-weight:600;list-style:none;}
+  summary::-webkit-details-marker{display:none;}
+  summary::before{content:"❓ ";}
+  details[open] summary::before{content:"⬆ ";}
+  details p{font-size:14.5px;color:var(--soft);margin:8px 0 2px;}
+
+  /* Section heads */
+  .section-title{font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+    color:var(--soft);margin:32px 6px 4px;}
+
+  /* Trevor handled */
+  .handled{background:var(--green-soft);border:1px solid #cfe6d8;border-radius:18px;padding:18px;}
+  .handled h2{margin:0 0 6px;font-size:19px;color:var(--green);}
+  .handled ul{list-style:none;padding:0;margin:8px 0 0;}
+  .handled li{padding:6px 0 6px 30px;position:relative;font-size:15.5px;}
+  .handled li::before{content:"✓";position:absolute;left:0;top:6px;color:var(--green);font-weight:800;}
+  .handled li.pending::before{content:"⏳";left:-1px;}
+  .handled li.decide::before{content:"🔎";left:-2px;}
+
+  /* Where things are */
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px;}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft);}
+  td.fill{color:var(--ink);min-width:90px;}
+  td.fill[contenteditable]{background:#fffdf5;border-radius:6px;outline:none;}
+  td.fill:empty::before{content:"tap to write…";color:#c2ccd6;font-style:italic;}
+
+  footer{text-align:center;margin-top:34px;color:var(--soft);font-size:14px;}
+  .cta{
+    display:block;background:var(--green);color:#fff;text-decoration:none;font-weight:700;
+    padding:16px;border-radius:14px;text-align:center;font-size:17px;margin:22px 0 10px;
+    box-shadow:var(--shadow);
+  }
+  .resetbtn{background:none;border:none;color:#aeb8c2;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:14px;}
+  @media print{.progress-bar,.cta,.resetbtn{display:none;} body{background:#fff;} .card{box-shadow:none;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hi">Hey Mason 👋</div>
+  <h1>Your Home Setup Checklist</h1>
+  <p>A few quick things to walk around and check. Go in order, take your time, and text me anytime — I can watch it happen live from my end. — Trevor</p>
+</header>
+
+<div class="wrap">
+
+  <div class="reassure">
+    💚 <b>You can't break anything here.</b> Tapping a box just saves your spot. Open the <b>Home Assistant app</b> on your phone (the icon is a little house 🏠) and keep it handy.
+  </div>
+
+  <div class="progress-bar">
+    <div class="ptrack"><div class="pfill" id="pfill"></div></div>
+    <div class="plabel" id="plabel">0 of 10 done</div>
+  </div>
+
+  <!-- STEP 0 -->
+  <div class="card urgent">
+    <span class="tag first">⚠️ Do this first</span>
+    <div class="step-head"><div class="num">0</div><h2>The laundry water alarm</h2></div>
+    <p class="lead">Your laundry leak sensor is telling me it's <b>wet right now</b>. Might be a real little leak, or the sensor might just be sitting somewhere damp. Let's check before anything else.</p>
+    <ol class="mini">
+      <li>Go to the <b>laundry room</b>. Look <b>behind and under the washer</b> for any water. Snap a photo of what you see (even if it's dry).</li>
+      <li>Find the small white <b>leak sensor</b> on the floor (it has two little metal feet on the bottom).</li>
+      <li><b>Dry the metal feet</b> with a towel and watch the app — it should switch from <b>Wet → Dry</b>.</li>
+    </ol>
+    <div class="note warn">If it <b>stays "Wet" even when it's totally dry</b>, text me — the sensor needs a swap.</div>
+    <label class="check"><input type="checkbox" data-id="leak"><span class="lbl">Checked the laundry floor &amp; dried the sensor</span></label>
+    <details><summary>Why does this matter?</summary><p>Water near the washer can quietly cause damage. I already fixed the alert so this sensor will buzz your phone the moment it gets wet from now on — it wasn't doing that before.</p></details>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <span class="tag quick">5 minutes</span>
+    <div class="step-head"><div class="num">1</div><h2>Test the smoke &amp; CO alarms</h2></div>
+    <p class="lead">You have <b>four</b> smoke/carbon‑monoxide alarms: <b>Garage, Casita, Vestibule</b> (front entry), and <b>Janie's room</b>. Let's make sure each one can reach your phone.</p>
+    <p>For each alarm: <b>press &amp; hold the TEST button</b> until it sounds, then watch for a buzz on your phone.</p>
+    <label class="check"><input type="checkbox" data-id="smoke-garage"><span class="lbl">Garage — tested, phone buzzed ✅</span></label>
+    <label class="check"><input type="checkbox" data-id="smoke-casita"><span class="lbl">Casita — tested, phone buzzed ✅</span></label>
+    <label class="check"><input type="checkbox" data-id="smoke-vest"><span class="lbl">Vestibule (front) — tested, phone buzzed ✅</span></label>
+    <label class="check"><input type="checkbox" data-id="smoke-janie"><span class="lbl">Janie's room — tested, phone buzzed ✅</span></label>
+    <div class="note">If any one <b>doesn't</b> buzz your phone, text me which one and we'll reconnect it. (The Vestibule one is the one I'd most like confirmed.)</div>
+    <details><summary>Why does this matter?</summary><p>These are life‑safety alarms — the whole point is that they reach your phone if you're not home. I already stopped Janie's alarm from crying wolf every few hours, and set all four to warn you when their batteries get low.</p></details>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <span class="tag help">📲 Helps me</span>
+    <div class="step-head"><div class="num">2</div><h2>Press the little 4‑button remote</h2></div>
+    <p class="lead">There's a small white <b>4‑button remote</b> (meant to control the bedroom AC). I need to "see" each button so I can program them.</p>
+    <ol class="mini">
+      <li>Text me <b>"ready"</b> first so I'm watching.</li>
+      <li>Press each button <b>slowly, one at a time</b> (wait ~2 seconds between): top‑left, top‑right, bottom‑left, bottom‑right.</li>
+      <li>Then <b>double‑press</b> each, and <b>press‑and‑hold</b> each.</li>
+      <li>I'll text <b>"got them."</b> Tell me what you'd like each button to do (AC on / off / warmer / cooler).</li>
+    </ol>
+    <label class="check"><input type="checkbox" data-id="moes"><span class="lbl">Pressed all the buttons — Trevor got the codes</span></label>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card">
+    <span class="tag help">📲 We do this together</span>
+    <div class="step-head"><div class="num">3</div><h2>Re‑connect 2 light switches</h2></div>
+    <p class="lead">Two switches show up in the app but <b>won't turn on/off</b>. They joined "locked," so we'll remove and re‑add them. <b>I drive the app — you just tap the switch when I say.</b></p>
+    <p>The two are: <b>Nursery Closet Light</b> (inside the nursery closet) and <b>Backyard High Sconce</b> (the tall outdoor wall light in back).</p>
+    <ol class="mini">
+      <li>I start "<b>Remove device</b>" → you tap the switch the way I tell you.</li>
+      <li>I start "<b>Add device</b>" (I'll pick the no‑lock option) → you tap it again.</li>
+      <li>I flip it from the app → you confirm the light goes on/off. 🎉</li>
+    </ol>
+    <label class="check"><input type="checkbox" data-id="sw-closet"><span class="lbl">Nursery Closet switch — re‑connected, light works</span></label>
+    <label class="check"><input type="checkbox" data-id="sw-sconce"><span class="lbl">Backyard Sconce switch — re‑connected, light works</span></label>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card">
+    <span class="tag quick">2 minutes</span>
+    <div class="step-head"><div class="num">4</div><h2>The dead nursery outlet</h2></div>
+    <p class="lead">The <b>Nursery West Outlet</b> (a smart outlet) stopped responding.</p>
+    <ol class="mini">
+      <li>Unplug whatever's on it.</li>
+      <li>Flip its <b>breaker off ~10 seconds, then back on</b>.</li>
+      <li>Text me — I'll check it. If it's still dead I'll just remove it so it's not in the way.</li>
+    </ol>
+    <label class="check"><input type="checkbox" data-id="outlet"><span class="lbl">Power‑cycled the nursery outlet</span></label>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="card">
+    <span class="tag quick">1 minute</span>
+    <div class="step-head"><div class="num">5</div><h2>Living‑room camera ("Floater")</h2></div>
+    <p class="lead">The little plug‑in <b>living‑room camera</b> is offline. It runs on <b>USB power + Wi‑Fi — there's no cable to check.</b></p>
+    <p>Just make sure it's <b>plugged in and its light is on</b>. If it got moved or unplugged, plug it back and text me to reconnect it.</p>
+    <label class="check"><input type="checkbox" data-id="cam"><span class="lbl">Camera is plugged in and its light is on</span></label>
+  </div>
+
+  <!-- STEP 6 -->
+  <div class="card">
+    <span class="tag quick">Quick</span>
+    <div class="step-head"><div class="num">6</div><h2>Two quick battery checks</h2></div>
+    <label class="check"><input type="checkbox" data-id="batt-lib"><span class="lbl">Library motion sensor — put in a fresh <b>CR2450</b> coin battery</span></label>
+    <label class="check"><input type="checkbox" data-id="batt-govee"><span class="lbl">Casita air sensor (Govee) — checked it's powered / has batteries</span></label>
+    <div class="note">No CR2450 battery on hand? Add it to the shopping list and text me — that's fine.</div>
+  </div>
+
+  <!-- STEP 7 -->
+  <div class="card">
+    <span class="tag quick">Plug &amp; forget</span>
+    <div class="step-head"><div class="num">7</div><h2>Plug in the "booster" plugs</h2></div>
+    <p class="lead">Your sensors in the basement/crawlspace keep dropping because there's nothing to relay their signal. I'll send you <b>1–2 small smart plugs</b> that quietly fix this.</p>
+    <p>Plug them into outlets <b>between the house hub and the basement</b> (one near the crawlspace is ideal). <b>Nothing to set up</b> — just plug in and leave them.</p>
+    <label class="check"><input type="checkbox" data-id="booster"><span class="lbl">Plugged in the booster plug(s)</span></label>
+  </div>
+
+  <!-- Trevor handled -->
+  <div class="section-title">You're not on the hook for these</div>
+  <div class="handled">
+    <h2>Stuff I'm already handling from my end ✨</h2>
+    <ul>
+      <li>Updated your whole system to the latest version</li>
+      <li>Fixed Janie's fake smoke alarms</li>
+      <li>Fixed the laundry water alert so it actually texts you</li>
+      <li>Made all 4 smoke alarms warn you on low battery</li>
+      <li>Built you a <b>"Health"</b> screen (battery + temperatures) — it's in your app's side menu</li>
+      <li class="pending">Re‑finding some plugs &amp; the energy monitor that changed addresses</li>
+      <li class="pending">Quieting old error messages and cleaning up leftovers</li>
+      <li class="decide"><b>A couple things to decide together:</b> the garage doors (stopped working in the app — may need a small $30 part), and whether you still want the bus‑times screen.</li>
+    </ul>
+  </div>
+
+  <!-- Where things are -->
+  <div class="section-title">Where things are (tap a cell to fill in)</div>
+  <div class="card">
+    <table>
+      <tr><th>Thing</th><th>Where it is</th></tr>
+      <tr><td>Smoke — Garage</td><td class="fill" contenteditable data-id="loc1"></td></tr>
+      <tr><td>Smoke — Casita</td><td class="fill" contenteditable data-id="loc2"></td></tr>
+      <tr><td>Smoke — Vestibule</td><td class="fill" contenteditable data-id="loc3">front entry</td></tr>
+      <tr><td>Smoke — Janie's</td><td class="fill" contenteditable data-id="loc4"></td></tr>
+      <tr><td>Leak — Laundry</td><td class="fill" contenteditable data-id="loc5">behind washer</td></tr>
+      <tr><td>Leak — Under Stairs</td><td class="fill" contenteditable data-id="loc6"></td></tr>
+      <tr><td>Leak — Crawlspace</td><td class="fill" contenteditable data-id="loc7"></td></tr>
+      <tr><td>Nursery Closet switch</td><td class="fill" contenteditable data-id="loc8">nursery closet</td></tr>
+      <tr><td>Backyard Sconce</td><td class="fill" contenteditable data-id="loc9">tall back wall light</td></tr>
+      <tr><td>Nursery outlet (dead)</td><td class="fill" contenteditable data-id="loc10"></td></tr>
+      <tr><td>Moes 4‑button remote</td><td class="fill" contenteditable data-id="loc11"></td></tr>
+    </table>
+  </div>
+
+  <a class="cta" href="#" onclick="return false">💬 Stuck on a step? Just text Trevor</a>
+  <footer>
+    Take it one step at a time — there's no rush. 💚<br>
+    <button class="resetbtn" onclick="resetAll()">Start the checklist over</button>
+  </footer>
+</div>
+
+<script>
+  var KEY="masonGuideV1";
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}}
+  function save(d){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+  var data=load();
+
+  // checkboxes
+  var boxes=document.querySelectorAll('.check input');
+  boxes.forEach(function(b){
+    var id=b.getAttribute('data-id');
+    if(data[id]){b.checked=true;b.closest('.check').classList.add('done');}
+    b.addEventListener('change',function(){
+      data[id]=b.checked; save(data);
+      b.closest('.check').classList.toggle('done',b.checked);
+      updateProgress();
+    });
+  });
+  function updateProgress(){
+    var total=boxes.length, done=0;
+    boxes.forEach(function(b){if(b.checked)done++;});
+    document.getElementById('pfill').style.width=(done/total*100)+'%';
+    var lbl=document.getElementById('plabel');
+    lbl.textContent = done===total ? "🎉 All done — nice work, Mason!" : (done+" of "+total+" done");
+  }
+  // editable location cells
+  document.querySelectorAll('td.fill').forEach(function(td){
+    var id=td.getAttribute('data-id');
+    if(data[id]!==undefined && data[id]!=="") td.textContent=data[id];
+    td.addEventListener('blur',function(){data[id]=td.textContent.trim();save(data);});
+  });
+  function resetAll(){
+    if(confirm("Clear all your checkmarks and notes?")){localStorage.removeItem(KEY);location.reload();}
+  }
+  updateProgress();
+</script>
+</body>
+</html>
